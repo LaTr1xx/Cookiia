@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Layout des pages connectées : sidebar verte + zone de contenu.
+    Blocs : page_icon, page_title, page_subtitle, page_actions, content
+#}
+
+{% block body %}
+{% set current_route = app.request.attributes.get('_route') %}
+{#
+    "Paramètres" temporairement masqué de la sidebar (la page /parametres reste accessible).
+    Pour le remettre, ajouter après "Profil" :
+    {label: 'Paramètres', icon: 'lucide:settings', route: 'settings'},
+#}
+{% set nav = [
+    {label: 'Planning', icon: 'lucide:calendar-days', route: 'planning'},
+    {label: 'Recettes', icon: 'lucide:utensils', route: 'recipes'},
+    {label: 'Favoris', icon: 'lucide:heart', route: 'favorites'},
+    {label: 'Profil', icon: 'lucide:user', route: 'profile'},
+    {label: 'Social', icon: 'lucide:users', route: 'social'},
+] %}
+
+<div class="flex min-h-dvh">
+    {# ---------- Sidebar ---------- #}
+    <aside class="relative flex w-56 shrink-0 flex-col overflow-hidden bg-linear-to-b from-forest-700 to-forest-900 px-3 py-8 text-white">
+        <a href="{{ path('planning') }}" class="flex flex-col items-center gap-1">
+            {{ ux_icon('lucide:chef-hat', {class: 'size-12 stroke-[1.75]'}) }}
+            <span class="text-3xl font-extrabold tracking-tight">Cookiia</span>
+        </a>
+
+        <nav class="mt-12 flex flex-col gap-1.5">
+            {% for item in nav %}
+                {# Actif aussi sur les sous-pages : "social_group" active "social" #}
+                {% set active = item.route is not null and (current_route == item.route or current_route starts with item.route ~ '_') %}
+                <a href="{{ item.route ? path(item.route) : '#' }}"
+                   class="flex items-center gap-4 rounded-2xl px-4 py-3 font-semibold transition {{ active ? 'bg-white/15 shadow-sm' : 'text-white/90 hover:bg-white/10' }}"
+                   {% if active %}aria-current="page"{% endif %}>
+                    {{ ux_icon(item.icon, {class: 'size-6'}) }} {{ item.label }}
+                </a>
+            {% endfor %}
+        </nav>
+
+        <a href="{{ path('home') }}" class="relative z-10 mt-auto flex items-center gap-4 rounded-2xl px-4 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
+            {{ ux_icon('lucide:log-out', {class: 'size-6'}) }} Déconnexion
+        </a>
+
+        {# Décor : feuillage en bas de la sidebar #}
+        <div class="pointer-events-none h-28" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute -bottom-10 -left-10 size-36 rounded-full bg-forest-500/40" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute -bottom-16 left-20 size-40 rounded-full border-[10px] border-sage-200/30 bg-forest-600/40" aria-hidden="true"></div>
+    </aside>
+
+    {# ---------- Contenu ---------- #}
+    {# main_attributes : permet à une page de poser un contrôleur Stimulus couvrant en-tête ET contenu #}
+    <main class="relative min-w-0 flex-1 overflow-x-clip px-6 py-8 lg:px-10" {% block main_attributes %}{% endblock %}>
+        {% include '_partials/_leaves.html.twig' with {class: 'pointer-events-none absolute -right-4 -top-12 w-56 opacity-90'} %}
+
+        <header class="relative flex flex-wrap items-start justify-between gap-4">
+            <div class="flex items-center gap-5">
+                <span class="text-forest-700">{% block page_icon %}{% endblock %}</span>
+                <div>
+                    <h1 class="text-4xl font-extrabold text-forest-900">{% block page_title %}{% endblock %}</h1>
+                    <p class="mt-1 text-ink">{% block page_subtitle %}{% endblock %}</p>
+                </div>
+            </div>
+            <div>{% block page_actions %}{% endblock %}</div>
+        </header>
+
+        <div class="relative mt-8">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+{% endblock %}

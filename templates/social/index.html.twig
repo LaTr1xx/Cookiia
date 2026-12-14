@@ -1,0 +1,163 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}Social – Cookiia{% endblock %}
+
+{% block page_icon %}{{ ux_icon('lucide:users', {class: 'size-14 stroke-[1.75]'}) }}{% endblock %}
+{% block page_title %}Social{% endblock %}
+{% block page_subtitle %}Partagez vos recettes, planifiez ensemble et restez connectés !{% endblock %}
+
+{% block content %}
+{# POC : création / adhésion simulées dans le navigateur (social_controller.js), rien n'est enregistré #}
+<div class="max-w-5xl"
+     data-controller="panels social"
+     data-action="keydown.esc@window->panels#close"
+     data-social-joinable-value="{{ joinable|json_encode }}"
+     data-social-codes-value="{{ codes|json_encode }}">
+
+    {# ================= Mes groupes ================= #}
+    <section class="card p-5">
+        <header class="flex flex-wrap items-center gap-4">
+            <span class="grid size-16 place-items-center rounded-full bg-sage-100 text-forest-700">{{ ux_icon('lucide:users-round', {class: 'size-8'}) }}</span>
+            <div class="flex-1">
+                <h2 class="text-2xl font-extrabold text-forest-900">Mes groupes</h2>
+                <p class="text-sm text-ink">Cuisinez et planifiez vos repas avec votre famille et vos amis.</p>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" class="btn btn-solid rounded-full!" data-action="panels#open" data-panels-id-param="create-group">
+                    {{ ux_icon('lucide:plus', {class: 'size-5'}) }} Créer
+                </button>
+                <button type="button" class="btn btn-ghost rounded-full!" data-action="panels#open" data-panels-id-param="join-group">
+                    {{ ux_icon('lucide:log-in', {class: 'size-5'}) }} Rejoindre
+                </button>
+            </div>
+        </header>
+
+        <ul class="mt-5 space-y-2" data-social-target="list">
+            {% for group in groups %}
+                <li class="rounded-2xl">
+                    <a href="{{ path('social_group', {id: group.id}) }}" data-link data-code="{{ group.code }}"
+                       class="group/link flex items-center gap-4 rounded-2xl p-2 pr-3 transition hover:bg-sage-50">
+                        <span class="grid size-16 shrink-0 place-items-center rounded-full bg-sage-100 text-forest-700">{{ ux_icon(group.icon, {class: 'size-7'}) }}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="flex flex-wrap items-center gap-2">
+                                <span class="text-lg font-bold text-forest-900">{{ group.name }}</span>
+                                {{ include('social/_visibility_badge.html.twig', {visibility: group.visibility}) }}
+                                {% if group.isAdmin %}
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-forest-700 px-2.5 py-0.5 text-xs font-bold text-white">{{ ux_icon('lucide:crown', {class: 'size-3.5'}) }} Admin</span>
+                                {% endif %}
+                                {% if group.isAdmin and group.requests is not empty %}
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">{{ group.requests|length }} demande{{ group.requests|length > 1 ? 's' }}</span>
+                                {% endif %}
+                            </span>
+                            <span class="text-muted">{{ group.memberCount }} membres</span>
+                        </span>
+                        <span class="grid size-9 place-items-center rounded-full bg-sage-50 text-forest-900 transition group-hover/link:translate-x-1 group-hover/link:bg-sage-100" data-chevron>{{ ux_icon('lucide:chevron-right', {class: 'size-5'}) }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {# Gabarit d'un groupe ajouté (créé, rejoint ou demande en attente) #}
+        <template data-social-target="groupTemplate">
+            <li class="rounded-2xl">
+                <a data-link class="group/link flex items-center gap-4 rounded-2xl p-2 pr-3 transition hover:bg-sage-50">
+                    <span class="grid size-16 shrink-0 place-items-center rounded-full bg-sage-100 text-forest-700">{{ ux_icon('lucide:users-round', {class: 'size-7'}) }}</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="flex flex-wrap items-center gap-2">
+                            <span class="text-lg font-bold text-forest-900" data-name></span>
+                            <span data-visibility="public" hidden>{{ include('social/_visibility_badge.html.twig', {visibility: 'public'}) }}</span>
+                            <span data-visibility="private" hidden>{{ include('social/_visibility_badge.html.twig', {visibility: 'private'}) }}</span>
+                            <span class="inline-flex items-center gap-1 rounded-full bg-forest-700 px-2.5 py-0.5 text-xs font-bold text-white" data-status="created" hidden>{{ ux_icon('lucide:crown', {class: 'size-3.5'}) }} Admin · Nouveau</span>
+                            <span class="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-bold text-sky-800" data-status="joined" hidden>{{ ux_icon('lucide:sparkles', {class: 'size-3.5'}) }} Nouveau</span>
+                            <span class="inline-flex items-center gap-1 rounded-full bg-line px-2.5 py-0.5 text-xs font-bold text-ink" data-status="pending" hidden>{{ ux_icon('lucide:hourglass', {class: 'size-3.5'}) }} En attente de validation</span>
+                        </span>
+                        <span class="text-muted" data-count></span>
+                    </span>
+                    <span class="grid size-9 place-items-center rounded-full bg-sage-50 text-forest-900 transition group-hover/link:translate-x-1 group-hover/link:bg-sage-100" data-chevron>{{ ux_icon('lucide:chevron-right', {class: 'size-5'}) }}</span>
+                </a>
+            </li>
+        </template>
+    </section>
+
+    {# ================= Modale : créer un groupe ================= #}
+    <div class="fixed inset-0 z-40 grid place-items-center bg-forest-900/15 p-4 backdrop-blur-[1px]"
+         data-panels-target="panel" data-panel-id="create-group" data-action="click->panels#close:self" hidden>
+        <div class="relative w-full max-w-lg rounded-[var(--radius-card)] bg-card p-6 shadow-[0_25px_70px_-20px_rgba(22,74,46,0.45)]"
+             role="dialog" aria-modal="true" aria-labelledby="create-group-title">
+            <button type="button" class="absolute right-5 top-5 text-forest-900 hover:text-forest-600 cursor-pointer" data-action="panels#close" aria-label="Fermer">{{ ux_icon('lucide:x', {class: 'size-6'}) }}</button>
+            <h2 id="create-group-title" class="flex items-center gap-3 text-2xl font-extrabold text-forest-900">{{ ux_icon('lucide:users-round', {class: 'size-7 text-forest-700'}) }} Créer un groupe</h2>
+
+            <form class="mt-5 space-y-5" novalidate data-social-target="createForm" data-action="submit->social#create">
+                <label class="block">
+                    <span class="text-sm font-bold text-forest-900">Nom du groupe</span>
+                    <span class="field mt-1.5">
+                        {{ ux_icon('lucide:pencil') }}
+                        <input type="text" maxlength="40" placeholder="Ex : Les cuistots du jeudi" autocomplete="off"
+                               data-social-target="createName" data-action="input->social#hideCreateError">
+                    </span>
+                    <span class="mt-1.5 block text-sm font-semibold text-rose-700" data-social-target="createError" hidden>Le nom doit contenir au moins 3 caractères.</span>
+                </label>
+
+                <fieldset>
+                    <legend class="text-sm font-bold text-forest-900">Visibilité</legend>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                        {% for option in [
+                            {value: 'public', label: 'Public', icon: 'lucide:globe', help: 'On rejoint directement avec le code.'},
+                            {value: 'private', label: 'Privé', icon: 'lucide:lock', help: 'Vous acceptez ou refusez chaque demande.'},
+                        ] %}
+                            <label class="flex cursor-pointer flex-col gap-1 rounded-2xl border-2 border-line bg-white p-4 transition hover:bg-sage-50 has-[:checked]:border-forest-600 has-[:checked]:bg-sage-50">
+                                <input type="radio" name="visibility" value="{{ option.value }}" class="sr-only" {{ option.value == 'private' ? 'checked' }}>
+                                <span class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon(option.icon, {class: 'size-5'}) }} {{ option.label }}</span>
+                                <span class="text-sm text-muted">{{ option.help }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <p class="flex items-center gap-2 text-sm text-muted">{{ ux_icon('lucide:key-round', {class: 'size-4'}) }} Un code d'invitation de 6 lettres sera généré automatiquement.</p>
+
+                <div class="flex justify-end gap-3">
+                    <button type="button" class="btn btn-ghost rounded-full! px-6" data-action="panels#close">Annuler</button>
+                    <button type="submit" class="btn btn-solid rounded-full! px-6">{{ ux_icon('lucide:plus', {class: 'size-5'}) }} Créer le groupe</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# ================= Modale : rejoindre un groupe ================= #}
+    <div class="fixed inset-0 z-40 grid place-items-center bg-forest-900/15 p-4 backdrop-blur-[1px]"
+         data-panels-target="panel" data-panel-id="join-group" data-action="click->panels#close:self" hidden>
+        <div class="relative w-full max-w-md rounded-[var(--radius-card)] bg-card p-6 shadow-[0_25px_70px_-20px_rgba(22,74,46,0.45)]"
+             role="dialog" aria-modal="true" aria-labelledby="join-group-title">
+            <button type="button" class="absolute right-5 top-5 text-forest-900 hover:text-forest-600 cursor-pointer" data-action="panels#close" aria-label="Fermer">{{ ux_icon('lucide:x', {class: 'size-6'}) }}</button>
+            <h2 id="join-group-title" class="flex items-center gap-3 text-2xl font-extrabold text-forest-900">{{ ux_icon('lucide:log-in', {class: 'size-7 text-forest-700'}) }} Rejoindre un groupe</h2>
+            <p class="mt-2 text-sm text-ink">Saisissez le code de 6 lettres transmis par un membre du groupe.</p>
+
+            <form class="mt-5 space-y-4" novalidate data-social-target="joinForm" data-action="submit->social#join">
+                <label class="field justify-center">
+                    {{ ux_icon('lucide:key-round') }}
+                    <input type="text" inputmode="text" maxlength="6" pattern="{{ code_pattern }}" placeholder="ABCDEF" autocomplete="off" spellcheck="false"
+                           aria-label="Code du groupe" class="font-mono text-2xl! font-bold uppercase tracking-[0.4em]"
+                           data-social-target="joinCode" data-action="input->social#formatCode">
+                </label>
+                <p class="text-sm font-semibold text-rose-700" data-social-target="joinError" role="alert" hidden></p>
+                <p class="rounded-xl bg-sage-50 px-4 py-3 text-xs text-muted">
+                    Codes de démo : <span class="font-mono font-bold tracking-widest text-forest-900">BRUNCH</span> (groupe public)
+                    ou <span class="font-mono font-bold tracking-widest text-forest-900">VEGGIE</span> (groupe privé).
+                </p>
+                <div class="flex justify-end gap-3">
+                    <button type="button" class="btn btn-ghost rounded-full! px-6" data-action="panels#close">Annuler</button>
+                    <button type="submit" class="btn btn-solid rounded-full! px-6">Rejoindre</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# ================= Notification ================= #}
+    <div class="fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-5 rounded-2xl bg-forest-900 px-5 py-3 text-white shadow-lg"
+         data-social-target="toast" role="status" aria-live="polite" hidden>
+        <span class="flex items-center gap-2">{{ ux_icon('lucide:circle-check', {class: 'size-5 shrink-0 text-sage-200'}) }} <span data-social-target="toastText"></span></span>
+        <button type="button" class="shrink-0 font-bold text-sage-200 underline-offset-4 hover:underline cursor-pointer" data-social-target="toastCopy" data-action="social#copyCode" hidden>Copier le code</button>
+    </div>
+</div>
+{% endblock %}

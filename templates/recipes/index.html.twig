@@ -1,0 +1,110 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}Recettes – Cookiia{% endblock %}
+
+{% block page_icon %}{{ ux_icon('lucide:chef-hat', {class: 'size-14 stroke-[1.75]'}) }}{% endblock %}
+{% block page_title %}Recettes{% endblock %}
+{% block page_subtitle %}Découvrez de nouvelles recettes et laissez-vous inspirer !{% endblock %}
+
+{% block content %}
+<div data-controller="panels recipe-filter ai-generation"
+     data-action="keydown.esc@window->panels#close"
+     data-ai-generation-messages-value="{{ [
+        'On épluche les légumes…',
+        'On choisit les meilleures épices…',
+        'On fait mijoter les idées…',
+        'On ajuste l\'assaisonnement…',
+        'On dresse les assiettes…',
+     ]|json_encode }}">
+
+    <div class="flex flex-wrap items-center gap-3">
+        <label class="field min-w-64 flex-1 shadow-sm">
+            {{ ux_icon('lucide:search') }}
+            <input type="search" placeholder="Rechercher une recette…" aria-label="Rechercher une recette"
+                   data-recipe-filter-target="query" data-action="input->recipe-filter#apply">
+        </label>
+        <button type="button" class="btn btn-solid rounded-full! py-3"
+                data-action="panels#toggle" data-panels-id-param="ai">
+            {{ ux_icon('lucide:sparkles', {class: 'size-5'}) }} Génération par IA
+        </button>
+    </div>
+
+    {# ---------- Résultat de la génération IA (révélé par ai_generation_controller.js) ---------- #}
+    <section class="mt-8 scroll-mt-6" data-ai-generation-target="results" hidden>
+        <header class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="flex items-center gap-3 text-xl font-extrabold text-forest-900">
+                    {{ ux_icon('lucide:sparkles', {class: 'size-7 text-forest-600'}) }} Générées pour vous par l'IA
+                </h2>
+                <p class="mt-1 text-sm text-muted">D'après vos critères : 1-2 personnes · ≤ 30 min · Normal</p>
+            </div>
+            <button type="button" class="btn btn-ghost rounded-full!" data-action="ai-generation#generate">
+                {{ ux_icon('lucide:refresh-cw', {class: 'size-5'}) }} Régénérer
+            </button>
+        </header>
+        <div class="recipe-grid mt-5">
+            {% for recipe in generated %}
+                {{ include('recipes/_recipe_card.html.twig', {recipe: recipe, detailed: true, filterable: false}) }}
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="mt-8">
+        <header class="flex items-center justify-between">
+            <h2 class="flex items-center gap-3 text-xl font-extrabold text-forest-900">
+                {{ ux_icon('lucide:sparkle', {class: 'size-7 fill-amber-300 text-amber-400'}) }} Recettes aléatoires
+            </h2>
+            <a href="#" class="flex items-center gap-1 font-bold text-forest-700 hover:underline">
+                Voir plus {{ ux_icon('lucide:arrow-right', {class: 'size-5'}) }}
+            </a>
+        </header>
+
+        <div class="recipe-grid mt-5">
+            {% for recipe in recipes %}
+                {{ include('recipes/_recipe_card.html.twig', {recipe: recipe, detailed: true}) }}
+            {% endfor %}
+        </div>
+        <p class="card mt-2 p-8 text-center text-muted" data-recipe-filter-target="empty" hidden>
+            Aucune recette ne correspond à votre recherche.
+        </p>
+    </section>
+
+    {{ include('recipes/_criteria_panel.html.twig', {
+        id: 'ai', title: 'Génération par IA', icon: 'lucide:sparkles',
+        submit: 'Générer', submit_icon: 'lucide:sparkles',
+        submit_action: 'panels#close ai-generation#generate',
+    }) }}
+
+    {# ---------- Écran d'attente "L'IA cuisine pour vous" ---------- #}
+    <div class="fixed inset-0 z-50 grid place-items-center bg-cream/80 p-4 backdrop-blur-sm"
+         data-ai-generation-target="loader" role="status" aria-live="polite" hidden>
+        <div class="card relative w-full max-w-md overflow-hidden px-8 pb-8 pt-6 text-center shadow-[0_25px_70px_-20px_rgba(22,74,46,0.45)]">
+            {{ ux_icon('lucide:sparkle', {class: 'absolute left-10 top-10 size-6 fill-amber-300 text-amber-400 motion-safe:animate-twinkle'}) }}
+            {{ ux_icon('lucide:sparkle', {class: 'absolute right-12 top-16 size-4 fill-amber-300 text-amber-400 motion-safe:animate-twinkle [animation-delay:500ms]'}) }}
+            {{ ux_icon('lucide:sparkle', {class: 'absolute right-20 top-6 size-5 fill-sage-200 text-forest-500 motion-safe:animate-twinkle [animation-delay:1000ms]'}) }}
+
+            {# Marmite qui mijote #}
+            <svg class="mx-auto w-40 text-forest-600" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+                <g stroke="#9CC787" stroke-width="4" stroke-linecap="round">
+                    <path class="[transform-box:fill-box] origin-bottom motion-safe:animate-steam" d="M46 36c-6-7 6-11 0-19"/>
+                    <path class="[transform-box:fill-box] origin-bottom motion-safe:animate-steam [animation-delay:700ms]" d="M60 34c-6-7 6-11 0-19"/>
+                    <path class="[transform-box:fill-box] origin-bottom motion-safe:animate-steam [animation-delay:1400ms]" d="M74 36c-6-7 6-11 0-19"/>
+                </g>
+                <g class="[transform-box:fill-box] origin-center motion-safe:animate-lid" fill="#1F6B3A">
+                    <rect x="54" y="39" width="12" height="7" rx="3"/>
+                    <path d="M28 54h64a8 8 0 0 0-8-8H36a8 8 0 0 0-8 8Z"/>
+                </g>
+                <path d="M26 58h68v26a16 16 0 0 1-16 16H42a16 16 0 0 1-16-16Z" fill="currentColor"/>
+                <path d="M26 66h-9M94 66h9" stroke="#1F6B3A" stroke-width="7" stroke-linecap="round"/>
+                <path d="M36 70h48" stroke="#CFE5C3" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+            </svg>
+
+            <h2 class="mt-2 text-2xl font-extrabold text-forest-900">L'IA cuisine pour vous…</h2>
+            <p class="mt-2 h-6 text-ink" data-ai-generation-target="message"></p>
+            <div class="mt-5 h-2 overflow-hidden rounded-full bg-sage-100">
+                <div class="h-full w-0 rounded-full bg-linear-to-r from-forest-500 to-forest-700" data-ai-generation-target="progress"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

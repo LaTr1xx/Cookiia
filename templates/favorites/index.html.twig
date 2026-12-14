@@ -1,0 +1,55 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}Mes favoris – Cookiia{% endblock %}
+
+{% block page_icon %}{{ ux_icon('lucide:heart', {class: 'size-14 stroke-[1.75]'}) }}{% endblock %}
+{% block page_title %}Mes favoris{% endblock %}
+{% block page_subtitle %}Retrouvez toutes vos recettes préférées.{% endblock %}
+
+{% block content %}
+<div data-controller="recipe-filter">
+    {# Recherche #}
+    <label class="field rounded-full! shadow-sm">
+        {{ ux_icon('lucide:search') }}
+        <input type="search" placeholder="Rechercher une recette…" aria-label="Rechercher une recette"
+               data-recipe-filter-target="query" data-action="input->recipe-filter#apply">
+    </label>
+
+    {# Catégories + tri #}
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <fieldset class="flex flex-wrap gap-3">
+            <legend class="sr-only">Catégorie</legend>
+            <label class="chip chip-soft">
+                <input type="radio" name="category" value="all" class="sr-only" checked data-action="recipe-filter#selectCategory">
+                {{ ux_icon('lucide:utensils', {class: 'size-5'}) }} Toutes
+            </label>
+            {% for category in categories %}
+                <label class="chip chip-soft">
+                    <input type="radio" name="category" value="{{ category.value }}" class="sr-only" data-action="recipe-filter#selectCategory">
+                    {{ ux_icon(category.icon, {class: 'size-5'}) }} {{ category.label }}
+                </label>
+            {% endfor %}
+        </fieldset>
+
+        {# POC : tri non branché #}
+        <label class="flex items-center gap-3 text-sm font-semibold text-forest-900">
+            Trier par :
+            <select class="select w-48 rounded-full!">
+                <option>Date d'ajout</option>
+                <option>Temps de préparation</option>
+                <option>Nom</option>
+            </select>
+        </label>
+    </div>
+
+    {# Recettes favorites #}
+    <div class="recipe-grid mt-6">
+        {% for recipe in recipes %}
+            {{ include('recipes/_recipe_card.html.twig', {recipe: recipe, favorite: true}) }}
+        {% endfor %}
+    </div>
+    <p class="card mt-2 p-8 text-center text-muted" data-recipe-filter-target="empty" hidden>
+        Aucune recette favorite ne correspond à votre recherche.
+    </p>
+</div>
+{% endblock %}

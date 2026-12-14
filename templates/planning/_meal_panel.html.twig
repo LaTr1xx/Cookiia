@@ -1,0 +1,144 @@
+{#
+    Panneau de détail d'un repas (flottant en bas à droite) : un onglet par service.
+    Variables : meal (App\Model\PlannedMeal), courses (list<App\Model\Course>)
+#}
+{% set cover = meal.cover %}
+<aside class="fixed bottom-4 right-4 z-30 max-h-[calc(100dvh-2rem)] w-[42rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[var(--radius-card)] bg-card p-6 shadow-[0_25px_70px_-20px_rgba(22,74,46,0.45)] ring-1 ring-black/5"
+       data-panels-target="panel" data-panel-id="{{ meal.id }}"
+       role="dialog" aria-label="Repas : {{ meal.title }}" hidden>
+
+    <button type="button" class="absolute right-5 top-5 text-forest-900 hover:text-forest-600 cursor-pointer"
+            data-action="panels#close" aria-label="Fermer">
+        {{ ux_icon('lucide:x', {class: 'size-7'}) }}
+    </button>
+
+    {# ---------- En-tête : le repas dans son ensemble ---------- #}
+    <div class="flex gap-6">
+        {% if cover.image %}
+            <img src="{{ asset(cover.image) }}" alt="{{ cover.name }}" class="h-32 w-40 shrink-0 rounded-2xl object-cover">
+        {% else %}
+            <span class="grid h-32 w-40 shrink-0 place-items-center rounded-2xl bg-sage-100 text-forest-600">{{ ux_icon('lucide:utensils', {class: 'size-12'}) }}</span>
+        {% endif %}
+        <div class="pt-2 pr-8">
+            <h2 class="text-2xl font-extrabold text-forest-900">{{ meal.title }}</h2>
+            <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink">
+                <span class="flex items-center gap-2">{{ ux_icon('lucide:clock', {class: 'size-5'}) }} {{ meal.totalMinutes }} min au total</span>
+                <span class="flex items-center gap-2">{{ ux_icon('lucide:users', {class: 'size-5'}) }} {{ meal.servings }} personnes</span>
+            </div>
+            <ul class="mt-3 flex flex-wrap gap-2" aria-label="Composition du repas">
+                {% for course in courses %}
+                    {% set dish = meal.dish(course) %}
+                    <li class="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold {{ dish ? course.badgeClass : 'border border-dashed border-line text-muted' }}">
+                        {{ ux_icon(course.icon, {class: 'size-4'}) }} {{ dish ? course.label : course.emptyLabel }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    {# ---------- Onglets : Entrée / Plat / Dessert / Modifier ---------- #}
+    <div class="mt-6" data-controller="tabs" data-tabs-active-value="{{ meal.firstCourse.value }}">
+        <div class="flex gap-1 overflow-x-auto border-b border-line" role="tablist">
+            {% for course in courses %}
+                {% set dish = meal.dish(course) %}
+                <button type="button" role="tab"
+                        class="-mb-px flex shrink-0 items-center gap-2 rounded-t-xl border-b-2 border-transparent px-5 py-3 font-bold transition cursor-pointer aria-selected:border-forest-600 aria-selected:bg-sage-100 {{ dish ? 'text-forest-900' : 'text-muted' }}"
+                        data-tabs-target="tab" data-panel="{{ course.value }}" data-action="tabs#select">
+                    {{ ux_icon(course.icon, {class: 'size-5'}) }} {{ course.label }}
+                </button>
+            {% endfor %}
+            <button type="button" role="tab"
+                    class="-mb-px ml-auto flex shrink-0 items-center gap-2 rounded-t-xl border-b-2 border-transparent px-5 py-3 font-bold text-forest-900 transition cursor-pointer aria-selected:border-forest-600 aria-selected:bg-sage-100"
+                    data-tabs-target="tab" data-panel="edit" data-action="tabs#select">
+                {{ ux_icon('lucide:pencil', {class: 'size-5'}) }} Modifier
+            </button>
+        </div>
+
+        {% for course in courses %}
+            {% set dish = meal.dish(course) %}
+            <div data-tabs-target="panel" data-panel="{{ course.value }}" role="tabpanel" class="pt-5" {{ course != meal.firstCourse ? 'hidden' }}>
+                {% if dish %}
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h3 class="text-xl font-extrabold text-forest-900">{{ dish.name }}</h3>
+                        <div class="flex items-center gap-4 text-sm text-ink">
+                            <span class="flex items-center gap-1.5">{{ ux_icon('lucide:clock', {class: 'size-4'}) }} {{ dish.durationMinutes }} min</span>
+                            <span class="flex items-center gap-1.5 rounded-full bg-sage-100 px-3 py-1 font-semibold text-forest-900">{{ ux_icon('lucide:chef-hat', {class: 'size-4'}) }} {{ dish.difficulty }}</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 grid gap-6 sm:grid-cols-[2fr_3fr]">
+                        <section>
+                            <h4 class="font-extrabold text-forest-900">Ingrédients</h4>
+                            <ul class="mt-3 space-y-2 text-sm">
+                                {% for ingredient in dish.ingredients %}
+                                    <li class="flex items-center gap-3">{{ ux_icon('lucide:check', {class: 'size-5 shrink-0 text-forest-600 stroke-[3]'}) }} {{ ingredient }}</li>
+                                {% endfor %}
+                            </ul>
+                        </section>
+                        <section>
+                            <h4 class="font-extrabold text-forest-900">Étapes de préparation</h4>
+                            <ol class="mt-3 space-y-2.5 text-sm">
+                                {% for step in dish.steps %}
+                                    <li class="flex gap-3">
+                                        <span class="grid size-7 shrink-0 place-items-center rounded-full bg-sage-100 text-sm font-bold text-forest-900">{{ loop.index }}</span>
+                                        <span class="pt-1">{{ step }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        </section>
+                    </div>
+                {% else %}
+                    <div class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-line px-6 py-8 text-center">
+                        <span class="grid size-14 place-items-center rounded-full bg-sage-50 text-forest-600">{{ ux_icon(course.icon, {class: 'size-7'}) }}</span>
+                        <p class="font-bold text-forest-900">{{ course.emptyLabel }} pour ce repas.</p>
+                        {# POC : non branché #}
+                        <button type="button" class="btn btn-soft">{{ ux_icon('lucide:plus', {class: 'size-5'}) }} Ajouter {{ course.withArticle }}</button>
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        {# --- Modifier (POC : non enregistré) --- #}
+        <div data-tabs-target="panel" data-panel="edit" role="tabpanel" class="space-y-4 pt-5" hidden>
+            <fieldset>
+                <legend class="text-sm font-bold text-forest-900">Composition du repas</legend>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    {% for course in courses %}
+                        <label class="chip rounded-full!">
+                            <input type="checkbox" class="sr-only" {{ meal.dish(course) ? 'checked' }}>
+                            {{ ux_icon(course.icon, {class: 'size-4'}) }} {{ course.label }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <label class="block">
+                <span class="text-sm font-bold text-forest-900">Nombre de personnes</span>
+                <span class="field mt-2">
+                    {{ ux_icon('lucide:users') }}
+                    <input type="number" min="1" max="20" value="{{ meal.servings }}">
+                </span>
+            </label>
+            <label class="block">
+                <span class="text-sm font-bold text-forest-900">Note</span>
+                <span class="field mt-2">
+                    {{ ux_icon('lucide:notebook-pen') }}
+                    <input type="text" placeholder="Ex : sans parmesan pour Léo">
+                </span>
+            </label>
+        </div>
+
+        <p class="mt-6 flex items-center gap-4 rounded-2xl bg-sage-100 px-5 py-3 text-sm">
+            {{ ux_icon('lucide:lightbulb', {class: 'size-7 shrink-0 text-forest-700'}) }}
+            <span><strong class="text-forest-900">Astuce Cookiia</strong> : entrée, plat et dessert sont au choix — composez chaque repas comme vous le souhaitez !</span>
+        </p>
+
+        <div class="mt-5 flex justify-end gap-3">
+            <button type="button" class="inline-flex items-center gap-2 rounded-xl border-2 border-forest-700 px-5 py-2.5 font-bold text-forest-900 transition hover:bg-sage-50 cursor-pointer">
+                {{ ux_icon('lucide:trash-2', {class: 'size-5'}) }} Supprimer
+            </button>
+            <button type="button" class="inline-flex items-center gap-2 rounded-xl bg-forest-700 px-5 py-2.5 font-bold text-white shadow-sm transition hover:bg-forest-800 cursor-pointer"
+                    data-panel="edit" data-action="tabs#select">
+                {{ ux_icon('lucide:pencil', {class: 'size-5'}) }} Modifier
+            </button>
+        </div>
+    </div>
+</aside>

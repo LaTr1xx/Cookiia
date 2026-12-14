@@ -1,0 +1,118 @@
+{#
+    Panneau de critères (Recherche avancée / Génération par IA).
+    Variables :
+      id      'search' | 'ai'
+      title   titre du panneau
+      icon    icône du titre
+      submit  libellé du bouton principal
+      submit_icon
+      extended  bool  ajoute Difficulté et Langue (recherche avancée)
+      submit_action  actions Stimulus du bouton principal (optionnel)
+#}
+{% set extended = extended|default(false) %}
+<aside class="fixed right-4 top-24 z-30 max-h-[calc(100dvh-7rem)] w-[40rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[var(--radius-card)] bg-card p-5 shadow-[0_25px_70px_-20px_rgba(22,74,46,0.45)] ring-1 ring-black/5"
+       data-panels-target="panel" data-panel-id="{{ id }}" role="dialog" aria-label="{{ title }}" hidden>
+
+    <header class="flex items-center justify-between px-1">
+        <h2 class="flex items-center gap-3 text-2xl font-extrabold text-forest-900">
+            {{ ux_icon(icon, {class: 'size-8 text-forest-700'}) }} {{ title }}
+        </h2>
+        <button type="button" class="text-forest-900 hover:text-forest-600 cursor-pointer" data-action="panels#close" aria-label="Fermer">
+            {{ ux_icon('lucide:x', {class: 'size-7'}) }}
+        </button>
+    </header>
+
+    {# POC : le formulaire n'est pas encore envoyé ; "Réinitialiser" fonctionne nativement (type="reset") #}
+    <form class="mt-4 grid gap-3 sm:grid-cols-2" onsubmit="return false">
+        <fieldset class="rounded-2xl bg-sage-50/70 p-4">
+            <legend class="sr-only">Nombre de personnes</legend>
+            <p class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon('lucide:users', {class: 'size-5'}) }} Nombre de personnes</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                {% for value in ['1-2', '3-4', '5+'] %}
+                    <label class="chip"><input type="radio" name="{{ id }}_persons" value="{{ value }}" class="sr-only" {{ loop.first ? 'checked' }}>{{ value }}</label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <fieldset class="rounded-2xl bg-sage-50/70 p-4">
+            <legend class="sr-only">Temps de préparation</legend>
+            <p class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon('lucide:clock', {class: 'size-5'}) }} Temps de préparation</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                {% for value in ['≤ 15 min', '≤ 30 min', '≤ 1h', '+1h'] %}
+                    <label class="chip px-3!"><input type="radio" name="{{ id }}_time" value="{{ loop.index }}" class="sr-only" {{ loop.index == 2 ? 'checked' }}>{{ value }}</label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <fieldset class="rounded-2xl bg-sage-50/70 p-4">
+            <legend class="sr-only">Quantité</legend>
+            <p class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon('lucide:chef-hat', {class: 'size-5'}) }} Quantité</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                {% for value in ['Léger', 'Normal', 'Gourmand'] %}
+                    <label class="chip"><input type="radio" name="{{ id }}_quantity" value="{{ value }}" class="sr-only" {{ value == 'Normal' ? 'checked' }}>{{ value }}</label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <fieldset class="rounded-2xl bg-sage-50/70 p-4">
+            <legend class="sr-only">Régime alimentaire</legend>
+            <p class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon('lucide:leaf', {class: 'size-5'}) }} Régime alimentaire</p>
+            <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                {% for diet in ['Végétarien', 'Sans lactose', 'Végétalien', 'Pescétarien', 'Sans gluten', 'Sans porc'] %}
+                    <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" class="checkbox" name="{{ id }}_diet[]" value="{{ diet }}"> {{ diet }}</label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <div class="rounded-2xl bg-sage-50/70 p-4">
+            <label for="{{ id }}_allergens" class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon('lucide:ban', {class: 'size-5'}) }} Allergies à exclure</label>
+            <select id="{{ id }}_allergens" class="select mt-3 text-sm">
+                <option value="">Sélectionner des allergènes…</option>
+                {% for allergen in ['Arachides', 'Fruits à coque', 'Gluten', 'Lait', 'Œufs', 'Poisson', 'Crustacés', 'Soja', 'Sésame'] %}
+                    <option>{{ allergen }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="rounded-2xl bg-sage-50/70 p-4">
+            <label for="{{ id }}_ingredients" class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon('lucide:tag', {class: 'size-5'}) }} Ingrédients</label>
+            <input id="{{ id }}_ingredients" type="text" class="input mt-3 text-sm" placeholder="Ex : tomate, poulet…">
+        </div>
+
+        {% if extended %}
+            <fieldset class="rounded-2xl bg-sage-50/70 p-4">
+                <legend class="sr-only">Difficulté</legend>
+                <p class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon('lucide:star', {class: 'size-5'}) }} Difficulté</p>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                    {% for level in 1..5 %}
+                        <label class="chip gap-1 px-2! py-1.5! text-sm" title="Difficulté {{ level }}">
+                            <input type="radio" name="{{ id }}_difficulty" value="{{ level }}" class="sr-only">
+                            <span aria-hidden="true" class="text-xs">{% for i in 1..level %}★{% endfor %}</span> {{ level }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="rounded-2xl bg-sage-50/70 p-4">
+                <label for="{{ id }}_lang" class="flex items-center gap-2 font-bold text-forest-900">{{ ux_icon('lucide:globe', {class: 'size-5'}) }} Langue</label>
+                <select id="{{ id }}_lang" class="select mt-3 text-sm">
+                    <option>Toutes les langues</option>
+                    <option>Français</option>
+                    <option>Anglais</option>
+                    <option>Italien</option>
+                    <option>Espagnol</option>
+                </select>
+            </div>
+        {% endif %}
+
+        <div class="mt-2 flex items-center justify-between sm:col-span-2">
+            <button type="reset" class="btn btn-ghost rounded-full! px-7">
+                {{ ux_icon('lucide:refresh-cw', {class: 'size-5'}) }} Réinitialiser
+            </button>
+            <button type="button" class="btn btn-solid rounded-full! px-7"
+                    {% if submit_action|default %}data-action="{{ submit_action }}"{% endif %}>
+                {{ ux_icon(submit_icon, {class: 'size-5'}) }} {{ submit }}
+            </button>
+        </div>
+    </form>
+</aside>

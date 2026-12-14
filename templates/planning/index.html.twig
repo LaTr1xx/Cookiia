@@ -1,0 +1,93 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}Mon planning – Cookiia{% endblock %}
+
+{% block page_icon %}{{ ux_icon('lucide:calendar-days', {class: 'size-14 stroke-[1.75]'}) }}{% endblock %}
+{% block page_title %}Mon planning{% endblock %}
+{% block page_subtitle %}Organisez vos repas de la semaine en toute simplicité{% endblock %}
+
+{# Le contrôleur "planner" couvre le bouton (en-tête) et la grille (contenu) #}
+{% block main_attributes %}data-controller="planner"{% endblock %}
+
+{% block page_actions %}
+    {# POC : remplit les créneaux vides avec des suggestions (planner_controller.js) #}
+    <button type="button" class="inline-flex items-center gap-3 rounded-2xl bg-forest-700 px-7 py-3.5 text-lg font-bold text-white shadow-md transition hover:bg-forest-800 cursor-pointer disabled:cursor-wait disabled:opacity-90"
+            data-planner-target="trigger" data-action="planner#plan">
+        <span class="flex items-center gap-3" data-planner-target="idle">{{ ux_icon('lucide:wand-sparkles', {class: 'size-6'}) }} Planifier</span>
+        <span class="flex items-center gap-3" data-planner-target="busy" hidden>{{ ux_icon('lucide:loader-circle', {class: 'size-6 motion-safe:animate-spin'}) }} Planification…</span>
+    </button>
+{% endblock %}
+
+{% block content %}
+{% set slots = [
+    {key: 'lunch', label: 'Déjeuner', hours: '12h – 14h', icon: 'lucide:sun', icon_class: 'text-amber-400'},
+    {key: 'dinner', label: 'Dîner', hours: '19h – 21h', icon: 'lucide:moon', icon_class: 'text-forest-600 fill-forest-600'},
+] %}
+
+<div data-controller="panels" data-action="keydown.esc@window->panels#close">
+
+    <div class="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-card/70 p-3 shadow-sm">
+        <table class="w-full min-w-[64rem] table-fixed border-separate border-spacing-2">
+            <colgroup>
+                <col class="w-28">
+                {% for day in week %}<col>{% endfor %}
+            </colgroup>
+            <thead>
+                <tr>
+                    <th scope="col"><span class="sr-only">Repas</span></th>
+                    {% for day in week %}
+                        <th scope="col" class="rounded-xl bg-sage-100 py-3 text-center font-bold text-forest-900">
+                            {{ day.dayName }}
+                            <span class="block text-sm font-semibold text-ink">{{ day.shortDate }}</span>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for slot in slots %}
+                    <tr>
+                        <th scope="row" class="text-center align-middle">
+                            {{ ux_icon(slot.icon, {class: 'mx-auto size-10 ' ~ slot.icon_class}) }}
+                            <span class="mt-3 block text-lg font-extrabold text-forest-900">{{ slot.label }}</span>
+                            <span class="block text-sm font-normal text-muted">{{ slot.hours }}</span>
+                        </th>
+                        {% for day in week %}
+                            {% set meal = attribute(day, slot.key) %}
+                            {% set suggestion = suggestions[loop.index0 ~ '-' ~ slot.key] ?? null %}
+                            <td class="h-64 align-top">
+                                {% if meal %}
+                                    {{ include('planning/_meal_card.html.twig', {meal: meal}) }}
+                                {% else %}
+                                    <div class="size-full" data-planner-target="slot">
+                                        {# POC : remplit le créneau avec le repas suggéré #}
+                                        <button type="button" class="flex size-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line text-sm text-muted transition hover:border-forest-600 hover:bg-sage-50 hover:text-forest-700 cursor-pointer"
+                                                data-empty data-action="planner#fillOne">
+                                            {{ ux_icon('lucide:plus', {class: 'size-6'}) }} Ajouter un repas
+                                        </button>
+                                        {% if suggestion %}
+                                            <div class="size-full" data-suggestion data-meal-name="{{ suggestion.title }}" hidden>
+                                                {{ include('planning/_meal_card.html.twig', {meal: suggestion}) }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% for meal in meals %}
+        {{ include('planning/_meal_panel.html.twig', {meal: meal}) }}
+    {% endfor %}
+
+    {# Notification après planification #}
+    <div class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-5 rounded-2xl bg-forest-900 px-5 py-3 text-white shadow-lg"
+         data-planner-target="toast" role="status" aria-live="polite" hidden>
+        <span class="flex items-center gap-2">{{ ux_icon('lucide:sparkles', {class: 'size-5 text-sage-200'}) }} <span data-planner-target="toastText"></span></span>
+        <button type="button" class="font-bold text-sage-200 underline-offset-4 hover:underline cursor-pointer" data-planner-target="undo" data-action="planner#undo">Annuler</button>
+    </div>
+</div>
+{% endblock %}

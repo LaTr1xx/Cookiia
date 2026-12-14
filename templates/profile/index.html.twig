@@ -1,0 +1,220 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}Profil – Cookiia{% endblock %}
+
+{% block page_icon %}{{ ux_icon('lucide:user', {class: 'size-14 stroke-[1.75]'}) }}{% endblock %}
+{% block page_title %}Profil{% endblock %}
+{% block page_subtitle %}Votre planning par défaut, votre famille, votre régime et vos allergies.{% endblock %}
+
+{# Avatar à initiale. person : App\Model\Person #}
+{% macro avatar(person, size) %}
+    <span class="grid {{ size|default('size-12') }} shrink-0 place-items-center rounded-full border-2 border-white font-bold text-white shadow-sm {{ person.color }}" title="{{ person.name }}">{{ person.initial }}</span>
+{% endmacro %}
+
+{% block content %}
+{% set days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] %}
+
+{# POC : rien n'est enregistré pour l'instant #}
+<div data-controller="panels tabs" data-tabs-active-value="planning" data-action="keydown.esc@window->panels#close">
+
+    {# ---------- Onglets ---------- #}
+    <div class="-mt-2 flex w-fit gap-1 rounded-2xl bg-sage-50 p-1 shadow-sm ring-1 ring-black/5" role="tablist" aria-label="Sections du profil">
+        {% for tab in [
+            {key: 'planning', label: 'Mon planning par défaut', icon: 'lucide:calendar-days'},
+            {key: 'settings', label: 'Paramètres', icon: 'lucide:settings'},
+        ] %}
+            <button type="button" role="tab" id="profile-tab-{{ tab.key }}" aria-controls="profile-panel-{{ tab.key }}"
+                    class="flex items-center gap-2 rounded-xl px-5 py-2.5 font-bold text-forest-900 transition cursor-pointer hover:bg-white aria-selected:bg-forest-700 aria-selected:text-white aria-selected:shadow-sm"
+                    aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                    data-tabs-target="tab" data-panel="{{ tab.key }}" data-action="tabs#select">
+                {{ ux_icon(tab.icon, {class: 'size-5'}) }} {{ tab.label }}
+            </button>
+        {% endfor %}
+    </div>
+
+    <div class="mt-6">
+
+        {# ==================== Onglet 1 : Mon planning par défaut ==================== #}
+        <section id="profile-panel-planning" role="tabpanel" aria-labelledby="profile-tab-planning"
+                 data-tabs-target="panel" data-panel="planning">
+            <p class="text-ink">Vos préférences pour chaque repas, appliquées automatiquement à chaque nouvelle semaine.</p>
+
+            <div class="card mt-4 overflow-x-auto p-5">
+                <table class="w-full min-w-[36rem] max-w-3xl border-separate border-spacing-2 text-sm">
+                    <thead>
+                        <tr>
+                            <th class="w-32"><span class="sr-only">Jour</span></th>
+                            <th class="rounded-xl bg-sage-50 py-2 font-bold text-forest-900">
+                                <span class="inline-flex items-center gap-2">{{ ux_icon('lucide:sun', {class: 'size-5 text-amber-400'}) }} Déjeuner</span>
+                            </th>
+                            <th class="rounded-xl bg-sage-50 py-2 font-bold text-forest-900">
+                                <span class="inline-flex items-center gap-2">{{ ux_icon('lucide:moon', {class: 'size-5 fill-forest-600 text-forest-600'}) }} Dîner</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for day in days %}
+                            <tr>
+                                <th scope="row" class="rounded-xl bg-sage-100/70 px-4 py-2.5 text-left text-base font-bold text-forest-900">{{ day }}</th>
+                                {% for meal in ['Déjeuner', 'Dîner'] %}
+                                    <td>
+                                        <button type="button"
+                                                class="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-ink transition cursor-pointer hover:border-forest-600 hover:bg-sage-50"
+                                                data-action="panels#open" data-panels-id-param="meal-prefs" data-panels-title-param="{{ day }} – {{ meal }}">
+                                            <span class="grid size-5 place-items-center rounded-full bg-sage-200 text-forest-700">{{ ux_icon('lucide:plus', {class: 'size-3.5 stroke-[3]'}) }}</span>
+                                            Ajouter des préférences
+                                        </button>
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {# ==================== Onglet 2 : Paramètres ==================== #}
+        <section id="profile-panel-settings" role="tabpanel" aria-labelledby="profile-tab-settings"
+                 data-tabs-target="panel" data-panel="settings" hidden>
+            <p class="text-ink">Votre famille et les réglages par défaut appliqués à tous vos repas.</p>
+
+            <div class="mt-4 grid gap-5 lg:grid-cols-2">
+                {# --- Gestion de la famille --- #}
+                <div class="card p-5 lg:col-span-2">
+                    <header class="flex items-start gap-4">
+                        {{ ux_icon('lucide:users', {class: 'size-9 text-forest-700'}) }}
+                        <div>
+                            <h3 class="text-xl font-extrabold text-forest-900">Gestion de la famille</h3>
+                            <p class="text-sm text-ink">Gérez les membres de votre famille.</p>
+                        </div>
+                    </header>
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            {% for member in family %}{{ _self.avatar(member) }}{% endfor %}
+                            <button type="button" class="grid size-12 place-items-center rounded-full bg-sage-100 text-forest-700 cursor-pointer hover:bg-sage-200" aria-label="Ajouter un membre">{{ ux_icon('lucide:plus', {class: 'size-5'}) }}</button>
+                        </div>
+                        {# POC : non branché #}
+                        <button type="button" class="btn btn-soft rounded-full!">
+                            Gérer ma famille {{ ux_icon('lucide:arrow-right', {class: 'size-5'}) }}
+                        </button>
+                    </div>
+                </div>
+
+                {# --- Régime par défaut (POC : non enregistré) --- #}
+                <div class="card p-5">
+                    <header class="flex items-start gap-4">
+                        {{ ux_icon('lucide:leaf', {class: 'size-9 text-forest-700'}) }}
+                        <div>
+                            <h3 class="text-xl font-extrabold text-forest-900">Régime par défaut</h3>
+                            <p class="text-sm text-ink">Appliqué à tous vos repas et aux suggestions de recettes.</p>
+                        </div>
+                    </header>
+                    <form class="mt-4" onsubmit="return false">
+                        <fieldset>
+                            <legend class="sr-only">Régimes alimentaires</legend>
+                            <div class="flex flex-wrap gap-2">
+                                {% for diet in diets %}
+                                    <label class="chip rounded-full! text-sm">
+                                        <input type="checkbox" name="diets[]" value="{{ diet.value }}" class="sr-only" {{ profile.hasDefaultDiet(diet) ? 'checked' }}>
+                                        {{ ux_icon(diet.icon, {class: 'size-4'}) }} {{ diet.label }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </fieldset>
+                        <div class="mt-4 flex justify-end">
+                            <button type="button" class="btn btn-soft px-6">Enregistrer</button>
+                        </div>
+                    </form>
+                </div>
+
+                {# --- Allergies par défaut (POC : non enregistré) --- #}
+                <div class="card p-5">
+                    <header class="flex items-start gap-4">
+                        {{ ux_icon('lucide:triangle-alert', {class: 'size-9 text-forest-700'}) }}
+                        <div>
+                            <h3 class="text-xl font-extrabold text-forest-900">Allergies par défaut</h3>
+                            <p class="text-sm text-ink">Exclues de tous vos repas et des suggestions de recettes.</p>
+                        </div>
+                    </header>
+                    <form class="mt-4" onsubmit="return false">
+                        <input type="text" class="input" placeholder="Ex : arachides, lactose…" aria-label="Allergies par défaut" value="{{ profile.defaultAllergies }}">
+                        <div class="mt-4 flex justify-end">
+                            <button type="button" class="btn btn-soft px-6">Enregistrer</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    {# ================= Modale : préférences d'un repas ================= #}
+    <div class="fixed inset-0 z-40 grid place-items-center bg-forest-900/15 p-4 backdrop-blur-[1px]"
+         data-panels-target="panel" data-panel-id="meal-prefs" data-action="click->panels#close:self" hidden>
+        <div class="relative max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-[var(--radius-card)] bg-card p-6 shadow-[0_25px_70px_-20px_rgba(22,74,46,0.45)]"
+             role="dialog" aria-modal="true" aria-labelledby="meal-prefs-title">
+            <button type="button" class="absolute right-5 top-5 text-forest-900 hover:text-forest-600 cursor-pointer" data-action="panels#close" aria-label="Fermer">
+                {{ ux_icon('lucide:x', {class: 'size-6'}) }}
+            </button>
+
+            <header class="flex items-start gap-3">
+                {{ ux_icon('lucide:utensils', {class: 'size-8 text-forest-700'}) }}
+                <div>
+                    <h2 id="meal-prefs-title" class="text-xl font-extrabold text-forest-900">Préférences du repas</h2>
+                    <p class="text-sm text-ink">Personnalisez les critères pour ce repas : <strong data-panel-title class="text-forest-700"></strong></p>
+                </div>
+            </header>
+
+            <form class="mt-5 space-y-4" onsubmit="return false">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="block">
+                        <span class="text-sm font-bold text-forest-900">Nombre de personnes</span>
+                        <select class="select mt-1.5">
+                            {% for n in 1..8 %}<option {{ n == 2 ? 'selected' }}>{{ n }} personne{{ n > 1 ? 's' }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <div>
+                        <span class="text-sm font-bold text-forest-900">Membres concernés</span>
+                        <div class="mt-1.5 flex items-center gap-1.5">
+                            {% for member in family|slice(0, 2) %}{{ _self.avatar(member, 'size-11') }}{% endfor %}
+                            <button type="button" class="grid size-11 place-items-center rounded-full bg-sage-100 text-forest-700 cursor-pointer" aria-label="Ajouter un membre">{{ ux_icon('lucide:plus', {class: 'size-5'}) }}</button>
+                        </div>
+                    </div>
+                </div>
+
+                <label class="flex w-fit cursor-pointer items-center gap-6 rounded-2xl border border-line bg-white px-4 py-2.5">
+                    <span class="flex items-center gap-2 text-sm font-semibold">{{ ux_icon('lucide:shopping-bag', {class: 'size-5 text-forest-900'}) }} À emporter</span>
+                    <input type="checkbox" class="peer sr-only">
+                    <span class="switch"></span>
+                </label>
+
+                <fieldset>
+                    <legend class="flex items-center gap-2 text-sm font-bold text-forest-900">{{ ux_icon('lucide:concierge-bell', {class: 'size-5'}) }} Type de repas</legend>
+                    <div class="mt-2 grid grid-cols-3 gap-2">
+                        {% for value in ['Léger', 'Normal', 'Gourmand'] %}
+                            <label class="chip rounded-full!"><input type="radio" name="pref_meal_type" class="sr-only" {{ value == 'Normal' ? 'checked' }}>{{ value }}</label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <label class="block">
+                    <span class="flex items-center gap-2 text-sm font-bold text-forest-900">{{ ux_icon('lucide:leaf', {class: 'size-5'}) }} Régimes alimentaires <span class="font-normal text-muted">(optionnel)</span></span>
+                    <select class="select mt-1.5">
+                        <option>Aucun régime</option>
+                        {% for diet in diets %}<option value="{{ diet.value }}">{{ diet.label }}</option>{% endfor %}
+                    </select>
+                </label>
+
+                <label class="block">
+                    <span class="flex items-center gap-2 text-sm font-bold text-forest-900">{{ ux_icon('lucide:ban', {class: 'size-5'}) }} Ingrédients à éviter <span class="font-normal text-muted">(optionnel)</span></span>
+                    <input type="text" class="input mt-1.5" placeholder="Ex : tomates, gluten…">
+                </label>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" class="btn btn-ghost rounded-full! px-7" data-action="panels#close">Annuler</button>
+                    <button type="button" class="btn btn-solid rounded-full! px-7" data-action="panels#close">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

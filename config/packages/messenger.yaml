@@ -12,10 +12,16 @@ framework:
             failed: 'doctrine://default?queue_name=failed'
             # sync: 'sync://'
 
-        default_bus: messenger.bus.default
+        # CQRS : un bus pour les écritures (Commands), un pour les lectures (Queries).
+        # Sans routage vers un transport, les messages sont traités de façon synchrone.
+        default_bus: command.bus
 
         buses:
-            messenger.bus.default: []
+            command.bus:
+                middleware:
+                    # Valide les contraintes #[Assert\...] des Commands avant le handler
+                    - validation
+            query.bus: ~
 
         routing:
             Symfony\Component\Mailer\Messenger\SendEmailMessage: async

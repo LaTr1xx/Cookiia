@@ -1,0 +1,222 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ group.name }} – Cookiia{% endblock %}
+
+{% block page_icon %}{{ ux_icon(group.icon, {class: 'size-14 stroke-[1.75]'}) }}{% endblock %}
+{% block page_title %}{{ group.name }}{% endblock %}
+{% block page_subtitle %}
+    <span class="flex flex-wrap items-center gap-2">
+        {{ include('social/_visibility_badge.html.twig', {visibility: group.visibility}) }}
+        {{ group.memberCount }} membres · Discutez et planifiez vos repas ensemble
+    </span>
+{% endblock %}
+
+{% block page_actions %}
+    <div class="flex flex-wrap items-center gap-3">
+        {# Code d'invitation (6 lettres majuscules) #}
+        <button type="button" class="flex items-center gap-3 rounded-full border border-line bg-white py-1.5 pl-4 pr-1.5 shadow-sm transition hover:bg-sage-50 cursor-pointer"
+                data-controller="clipboard" data-clipboard-text-value="{{ group.code }}" data-action="clipboard#copy"
+                title="Copier le code d'invitation">
+            <span class="text-sm text-muted">Code</span>
+            <span class="font-mono text-lg font-bold tracking-[0.3em] text-forest-900">{{ group.code }}</span>
+            <span class="flex items-center gap-1.5 rounded-full bg-sage-100 px-3 py-1 text-sm font-bold text-forest-900">
+                {{ ux_icon('lucide:copy', {class: 'size-4'}) }} <span data-clipboard-target="label">Copier</span>
+            </span>
+        </button>
+        <a href="{{ path('social') }}" class="btn btn-ghost rounded-full!">{{ ux_icon('lucide:arrow-left', {class: 'size-5'}) }} Retour</a>
+    </div>
+{% endblock %}
+
+{# Avatar à initiale. person : App\Model\Person #}
+{% macro avatar(person, size) %}
+    <span class="grid {{ size|default('size-10') }} shrink-0 place-items-center rounded-full border-2 border-white font-bold text-white shadow-sm {{ person.color }}" title="{{ person.name }}" aria-hidden="true">{{ person.initial }}</span>
+{% endmacro %}
+
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-[1fr_24rem]">
+
+    {# ================= Discussion (simulée : group_chat_controller.js) ================= #}
+    <section class="card flex h-[calc(100dvh-13rem)] min-h-[32rem] flex-col overflow-hidden"
+             data-controller="group-chat"
+             data-group-chat-members-value="{{ group.members|map(m => {name: m.name, initial: m.initial, color: m.color})|json_encode }}"
+             data-group-chat-replies-value="{{ replies|json_encode }}">
+
+        <header class="flex items-center gap-4 border-b border-line px-5 py-4">
+            <div class="flex -space-x-3">
+                {% for member in group.members|slice(0, 4) %}{{ _self.avatar(member) }}{% endfor %}
+                {% if group.memberCount > 4 %}
+                    <span class="grid size-10 place-items-center rounded-full border-2 border-white bg-sage-100 text-sm font-bold text-forest-900">+{{ group.memberCount - 4 }}</span>
+                {% endif %}
+            </div>
+            <div>
+                <h2 class="text-lg font-extrabold text-forest-900">Discussion</h2>
+                <p class="text-sm text-muted">{{ group.members|slice(0, 3)|map(m => m.name)|join(', ') }}{{ group.memberCount > 3 ? ' et ' ~ (group.memberCount - 3) ~ ' autres' }}</p>
+            </div>
+        </header>
+
+        <ol class="flex-1 space-y-4 overflow-y-auto bg-sage-50/50 px-5 py-5" data-group-chat-target="messages" aria-live="polite">
+            <li class="text-center"><span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-muted shadow-sm">Aujourd'hui</span></li>
+
+            {% for message in messages %}
+                {% if message.isMine %}
+                    <li class="flex justify-end">
+                        <div class="max-w-[75%] rounded-2xl rounded-br-md bg-forest-700 px-4 py-2.5 text-white shadow-sm">
+                            <p>{{ message.text }}</p>
+                            <p class="mt-1 text-right text-xs text-white/70">{{ message.time }}</p>
+                        </div>
+                    </li>
+                {% else %}
+                    <li class="flex items-end gap-3">
+                        {{ _self.avatar(message.author, 'size-9 text-sm') }}
+                        <div class="max-w-[75%] rounded-2xl rounded-bl-md bg-white px-4 py-2.5 shadow-sm ring-1 ring-black/5">
+                            <p class="text-sm font-bold text-forest-700">{{ message.author.name }}</p>
+                            <p>{{ message.text }}</p>
+                            {% if message.recipe %}
+                                {% set recipe = message.recipe %}
+                                <a href="{{ path('recipes') }}" class="mt-2 flex items-center gap-3 rounded-xl bg-sage-50 p-2 pr-4 ring-1 ring-black/5 transition hover:bg-sage-100">
+                                    <img src="{{ asset(recipe.image) }}" alt="" class="size-16 rounded-lg object-cover">
+                                    <span>
+                                        <span class="block font-bold text-forest-900">{{ recipe.name }}</span>
+                                        <span class="flex items-center gap-1.5 text-sm text-ink">{{ ux_icon('lucide:clock', {class: 'size-4'}) }} {{ recipe.durationMinutes }} min · {{ recipe.servings }} pers.</span>
+                                    </span>
+                                </a>
+                            {% endif %}
+                            <p class="mt-1 text-xs text-muted">{{ message.time }}</p>
+                        </div>
+                    </li>
+                {% endif %}
+            {% endfor %}
+
+            {# Indicateur "… écrit" #}
+            <li class="flex items-center gap-2 text-sm text-muted" data-group-chat-target="typing" hidden>
+                <span class="flex gap-1 rounded-full bg-white px-3 py-2 shadow-sm ring-1 ring-black/5" aria-hidden="true">
+                    <span class="size-2 rounded-full bg-forest-500 motion-safe:animate-bounce"></span>
+                    <span class="size-2 rounded-full bg-forest-500 motion-safe:animate-bounce [animation-delay:150ms]"></span>
+                    <span class="size-2 rounded-full bg-forest-500 motion-safe:animate-bounce [animation-delay:300ms]"></span>
+                </span>
+                <span><span data-group-chat-target="typingName"></span> écrit…</span>
+            </li>
+        </ol>
+
+        <form class="flex items-center gap-3 border-t border-line bg-card px-4 py-3" data-action="submit->group-chat#send">
+            <label class="field flex-1 py-2.5!">
+                {{ ux_icon('lucide:message-circle') }}
+                <input type="text" placeholder="Écrire un message au groupe…" aria-label="Message" autocomplete="off" data-group-chat-target="input">
+            </label>
+            <button type="submit" class="btn btn-solid size-12 rounded-full! p-0!" aria-label="Envoyer">
+                {{ ux_icon('lucide:send-horizontal', {class: 'size-5'}) }}
+            </button>
+        </form>
+
+        {# Gabarits des nouveaux messages #}
+        <template data-group-chat-target="mineTemplate">
+            <li class="flex justify-end">
+                <div class="max-w-[75%] rounded-2xl rounded-br-md bg-forest-700 px-4 py-2.5 text-white shadow-sm">
+                    <p data-field="text"></p>
+                    <p class="mt-1 text-right text-xs text-white/70" data-field="time"></p>
+                </div>
+            </li>
+        </template>
+        <template data-group-chat-target="otherTemplate">
+            <li class="flex items-end gap-3">
+                <span class="grid size-9 shrink-0 place-items-center rounded-full border-2 border-white text-sm font-bold text-white shadow-sm" aria-hidden="true" data-field="initial"></span>
+                <div class="max-w-[75%] rounded-2xl rounded-bl-md bg-white px-4 py-2.5 shadow-sm ring-1 ring-black/5">
+                    <p class="text-sm font-bold text-forest-700" data-field="name"></p>
+                    <p data-field="text"></p>
+                    <p class="mt-1 text-xs text-muted" data-field="time"></p>
+                </div>
+            </li>
+        </template>
+    </section>
+
+    {# ================= Colonne : demandes, planning partagé, membres ================= #}
+    <aside class="space-y-6" data-controller="group-requests">
+
+        {# --- Demandes d'intégration (groupe privé administré par l'utilisateur) --- #}
+        {% if group.isPrivate and group.isAdmin %}
+            <section class="card p-5 ring-2 ring-amber-200">
+                <h2 class="flex items-center gap-2 text-lg font-extrabold text-forest-900">
+                    {{ ux_icon('lucide:user-check', {class: 'size-6 text-amber-700'}) }} Demandes d'intégration
+                    <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-bold text-amber-800" data-group-requests-target="pendingCount">{{ group.requests|length }}</span>
+                </h2>
+                <p class="mt-1 text-sm text-muted">Groupe privé : vous validez chaque personne qui utilise le code.</p>
+                <ul class="mt-4 space-y-2">
+                    {% for person in group.requests %}
+                        <li class="flex items-center gap-3 rounded-xl bg-sage-50 p-2" data-group-requests-target="request">
+                            {{ _self.avatar(person, 'size-9 text-sm') }}
+                            <span class="flex-1 font-semibold text-forest-900">{{ person.name }}</span>
+                            {# POC : simulé dans le navigateur #}
+                            <button type="button" class="grid size-9 place-items-center rounded-full bg-forest-700 text-white transition hover:bg-forest-800 cursor-pointer"
+                                    aria-label="Accepter {{ person.name }}" title="Accepter"
+                                    data-action="group-requests#accept"
+                                    data-group-requests-name-param="{{ person.name }}"
+                                    data-group-requests-initial-param="{{ person.initial }}"
+                                    data-group-requests-color-param="{{ person.color }}">
+                                {{ ux_icon('lucide:check', {class: 'size-5 stroke-[3]'}) }}
+                            </button>
+                            <button type="button" class="grid size-9 place-items-center rounded-full border-2 border-line bg-white text-ink transition hover:border-rose-300 hover:text-rose-700 cursor-pointer"
+                                    aria-label="Refuser {{ person.name }}" title="Refuser"
+                                    data-action="group-requests#refuse">
+                                {{ ux_icon('lucide:x', {class: 'size-5'}) }}
+                            </button>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="mt-2 rounded-xl bg-sage-50 p-4 text-center text-sm text-muted" data-group-requests-target="empty" {{ group.requests is not empty ? 'hidden' }}>
+                    Aucune demande en attente.
+                </p>
+            </section>
+        {% endif %}
+        <section class="card p-5">
+            <header class="flex items-center justify-between gap-3">
+                <h2 class="flex items-center gap-2 text-lg font-extrabold text-forest-900">
+                    {{ ux_icon('lucide:calendar-days', {class: 'size-6 text-forest-700'}) }} Planning du groupe
+                </h2>
+                <a href="{{ path('planning') }}" class="flex items-center gap-1 text-sm font-bold text-forest-700 hover:underline">
+                    Ouvrir {{ ux_icon('lucide:arrow-right', {class: 'size-4'}) }}
+                </a>
+            </header>
+            <ul class="mt-4 space-y-2">
+                {% for day in week %}
+                    <li class="rounded-xl bg-sage-50 px-3 py-2">
+                        <p class="text-sm font-bold text-forest-900">{{ day.dayName }} <span class="font-semibold text-muted">{{ day.shortDate }}</span></p>
+                        {% for slot in [{meal: day.lunch, icon: 'lucide:sun', class: 'text-amber-400'}, {meal: day.dinner, icon: 'lucide:moon', class: 'text-forest-600'}] %}
+                            <p class="mt-1 flex items-center gap-2 text-sm {{ slot.meal ? 'text-ink' : 'text-muted' }}">
+                                {{ ux_icon(slot.icon, {class: 'size-4 shrink-0 ' ~ slot.class}) }}
+                                {{ slot.meal ? slot.meal.dishes|map(d => d.name)|join(' · ') : 'Rien de prévu' }}
+                            </p>
+                        {% endfor %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="card p-5">
+            <h2 class="flex items-center gap-2 text-lg font-extrabold text-forest-900">
+                {{ ux_icon('lucide:users', {class: 'size-6 text-forest-700'}) }} Membres (<span data-group-requests-target="count">{{ group.memberCount }}</span>)
+            </h2>
+            <ul class="mt-4 grid grid-cols-2 gap-x-3 gap-y-2" data-group-requests-target="members">
+                {% for member in group.members %}
+                    <li class="flex items-center gap-2 rounded-lg">{{ _self.avatar(member, 'size-8 text-sm') }} <span class="truncate font-semibold text-forest-900">{{ member.name }}</span></li>
+                {% endfor %}
+            </ul>
+            <template data-group-requests-target="memberTemplate">
+                <li class="flex items-center gap-2 rounded-lg">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-full border-2 border-white text-sm font-bold text-white shadow-sm" aria-hidden="true" data-initial></span>
+                    <span class="truncate font-semibold text-forest-900" data-name></span>
+                </li>
+            </template>
+
+            <p class="mt-4 flex items-start gap-2 rounded-xl bg-sage-50 px-3 py-2.5 text-sm text-ink">
+                {% if group.isPrivate %}
+                    {{ ux_icon('lucide:lock', {class: 'mt-0.5 size-4 shrink-0 text-amber-700'}) }}
+                    <span>Groupe privé : partagez le code <strong class="font-mono tracking-widest">{{ group.code }}</strong>, un administrateur validera la demande.</span>
+                {% else %}
+                    {{ ux_icon('lucide:globe', {class: 'mt-0.5 size-4 shrink-0 text-forest-600'}) }}
+                    <span>Groupe public : avec le code <strong class="font-mono tracking-widest">{{ group.code }}</strong>, on rejoint directement.</span>
+                {% endif %}
+            </p>
+        </section>
+    </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{# Bloc "Connexion" : compte relié en SSO uniquement (POC : statique, non branché) #}
+<section class="mt-8 border-t border-line pt-6" aria-labelledby="sso-title">
+    <h3 id="sso-title" class="flex items-center gap-2 text-lg font-extrabold text-forest-900">
+        {{ ux_icon('lucide:key-round', {class: 'size-5 text-forest-700'}) }} Connexion
+    </h3>
+    <p class="mt-1 text-sm text-muted">Vous vous connectez à Cookiia uniquement via l'authentification unique (SSO).</p>
+
+    <div class="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white px-5 py-4">
+        <span class="grid size-12 shrink-0 place-items-center rounded-full bg-sage-50">{{ ux_icon('logos:google-icon', {class: 'size-6'}) }}</span>
+        <div class="flex-1">
+            <p class="font-bold text-forest-900">Google</p>
+            <p class="text-sm text-muted">Compte utilisé pour vous connecter</p>
+        </div>
+        <span class="flex items-center gap-1.5 rounded-full bg-sage-100 px-3 py-1 text-sm font-bold text-forest-800">
+            {{ ux_icon('lucide:circle-check', {class: 'size-4'}) }} Connecté
+        </span>
+    </div>
+</section>

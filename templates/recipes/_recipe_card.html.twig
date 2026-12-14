@@ -1,0 +1,42 @@
+{#
+    Carte recette (Favoris, Recettes).
+    Variables :
+      recipe     App\Model\Recipe
+      favorite   bool   cœur plein (favori) ou contour
+      detailed   bool   true = personnes + étiquettes (page Recettes) ; false = difficulté (Favoris)
+      filterable bool   pris en compte par recipe_filter_controller (true par défaut)
+#}
+{% set favorite = favorite|default(false) %}
+{% set detailed = detailed|default(false) %}
+{% set filterable = filterable ?? true %}
+<article class="card flex flex-col overflow-hidden p-2 transition hover:-translate-y-0.5 hover:shadow-md"
+         {% if filterable %}data-recipe-filter-target="item" data-name="{{ recipe.name }}" data-category="{{ recipe.category }}"{% endif %}>
+    <div class="relative">
+        <img src="{{ asset(recipe.image) }}" alt="{{ recipe.name }}" class="aspect-[2/1] w-full rounded-2xl object-cover">
+        <button type="button" aria-pressed="{{ favorite ? 'true' : 'false' }}"
+                aria-label="Favori : {{ recipe.name }}"
+                data-controller="pressed" data-pressed-pop-value="true" data-action="pressed#toggle"
+                class="group absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-white text-forest-700 shadow-md transition cursor-pointer hover:scale-105 aria-pressed:bg-forest-600 aria-pressed:text-white">
+            {{ ux_icon('lucide:heart', {class: 'size-5 group-aria-pressed:fill-current'}) }}
+        </button>
+    </div>
+
+    <div class="flex flex-1 flex-col px-3 pb-3 pt-3">
+        <h3 class="text-lg font-bold leading-snug text-forest-900">{{ recipe.name }}</h3>
+        <p class="mt-auto flex items-center gap-5 pt-3 text-sm text-ink">
+            <span class="flex items-center gap-1.5">{{ ux_icon('lucide:clock', {class: 'size-4'}) }} {{ recipe.durationMinutes }} min</span>
+            {% if detailed %}
+                <span class="flex items-center gap-1.5">{{ ux_icon('lucide:user', {class: 'size-4'}) }} {{ recipe.servings }} pers.</span>
+            {% else %}
+                <span class="flex items-center gap-1.5 text-muted">{{ ux_icon('lucide:chef-hat', {class: 'size-4'}) }} {{ recipe.difficulty }}</span>
+            {% endif %}
+        </p>
+        {% if detailed and recipe.tags is not empty %}
+            <ul class="mt-3 flex flex-wrap gap-2">
+                {% for tag in recipe.tags %}
+                    <li class="tag tag-{{ tag.tone }}">{{ tag.label }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</article>

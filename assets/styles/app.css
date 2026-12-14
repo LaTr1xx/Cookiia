@@ -1,3 +1,154 @@
-body {
-    background-color: skyblue;
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+
+  --color-cream: #FAF7F0;        /* fond de page */
+  --color-card: #FFFDF9;         /* cartes */
+  --color-forest-900: #164A2E;   /* titres */
+  --color-forest-800: #1A5C34;
+  --color-forest-700: #1F6B3A;   /* sidebar */
+  --color-forest-600: #2E8B3E;   /* boutons primaires */
+  --color-forest-500: #3E9E4C;
+  --color-sage-200: #CFE5C3;
+  --color-sage-100: #E6F2DF;     /* élément actif, chips, avatars */
+  --color-sage-50: #F1F6EC;
+  --color-ink: #2B3A31;          /* texte courant */
+  --color-muted: #6B7A70;        /* texte secondaire, placeholders */
+  --color-line: #E4E1D8;         /* bordures */
+
+  --radius-card: 1.75rem;
+
+  /* Animations de l'écran "L'IA cuisine pour vous" (à utiliser avec motion-safe:) */
+  --animate-steam: steam 2.2s ease-in-out infinite;
+  --animate-lid: lid 1.2s ease-in-out infinite;
+  --animate-twinkle: twinkle 1.6s ease-in-out infinite;
+
+  @keyframes steam {
+    0% { transform: translateY(8px) scaleY(0.8); opacity: 0; }
+    30% { opacity: 0.9; }
+    100% { transform: translateY(-22px) scaleY(1.15); opacity: 0; }
+  }
+  @keyframes lid {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-4px) rotate(-5deg); }
+    60% { transform: translateY(-2px) rotate(4deg); }
+  }
+  @keyframes twinkle {
+    0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.35; }
+    50% { transform: scale(1.1) rotate(20deg); opacity: 1; }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-ink font-sans antialiased;
+  }
+}
+
+@layer components {
+  /* Champ de saisie avec icône à gauche */
+  .field {
+    @apply flex items-center gap-4 rounded-2xl border border-line bg-white px-5 py-3
+           transition focus-within:border-forest-600 focus-within:ring-4 focus-within:ring-sage-100;
+  }
+  .field > input {
+    @apply w-full bg-transparent text-base text-ink outline-none placeholder:text-muted;
+  }
+  .field > svg {
+    @apply size-5 shrink-0 text-forest-900;
+  }
+
+  .btn-primary {
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-forest-700 px-6 py-3
+           text-base font-bold text-white shadow-sm transition hover:bg-forest-800 cursor-pointer;
+  }
+  .btn-outline {
+    @apply inline-flex w-full items-center justify-center gap-3 rounded-2xl border-2 border-forest-700
+           bg-white px-6 py-2.5 text-base font-bold text-forest-900 transition hover:bg-sage-50 cursor-pointer;
+  }
+
+  /* ---------- Composants des pages connectées ---------- */
+
+  .card {
+    @apply rounded-[var(--radius-card)] bg-card shadow-sm ring-1 ring-black/5;
+  }
+
+  /* Champ simple sans icône */
+  .input {
+    @apply w-full rounded-xl border border-line bg-white px-4 py-2.5 text-ink outline-none transition
+           placeholder:text-muted focus:border-forest-600 focus:ring-4 focus:ring-sage-100;
+  }
+  .select {
+    @apply w-full cursor-pointer appearance-none rounded-xl border border-line bg-white px-4 py-2.5 pr-10 text-ink
+           outline-none transition focus:border-forest-600 focus:ring-4 focus:ring-sage-100;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23164A2E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.1rem;
+  }
+
+  /* Boutons : à combiner, ex. class="btn btn-solid" */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-bold transition cursor-pointer;
+  }
+  .btn-solid {
+    @apply bg-forest-700 text-white shadow-sm hover:bg-forest-800;
+  }
+  .btn-ghost {
+    @apply border-2 border-forest-700 bg-white text-forest-900 hover:bg-sage-50;
+  }
+  .btn-soft {
+    @apply bg-sage-100 text-forest-900 hover:bg-sage-200;
+  }
+
+  /* Pastille sélectionnable : <label class="chip [chip-soft]"><input type="radio" class="sr-only">…</label> */
+  .chip {
+    @apply inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-xl border border-line
+           bg-white px-4 py-2 font-semibold text-forest-900 transition hover:bg-sage-50
+           has-[:checked]:border-forest-700 has-[:checked]:bg-forest-700 has-[:checked]:text-white
+           has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-sage-200;
+  }
+  .chip-soft {
+    @apply rounded-full border-transparent bg-sage-50 px-5 py-2.5 shadow-sm;
+  }
+
+  /* Interrupteur : <input type="checkbox" class="peer sr-only"><span class="switch"></span> */
+  .switch {
+    @apply relative inline-block h-7 w-12 shrink-0 rounded-full bg-line transition
+           after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition
+           peer-checked:bg-forest-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-sage-200;
+  }
+
+  .checkbox {
+    @apply size-5 cursor-pointer rounded border-line accent-forest-600;
+  }
+
+  /* Grille des cartes recette : identique sur Favoris et Recettes (même taille de carte) */
+  .recipe-grid {
+    @apply grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4;
+  }
+
+  /* Étiquettes colorées des recettes */
+  .tag { @apply inline-flex rounded-full px-3 py-1 text-sm font-semibold; }
+  .tag-green { @apply bg-sage-100 text-forest-800; }
+  .tag-orange { @apply bg-orange-100 text-orange-800; }
+  .tag-blue { @apply bg-sky-100 text-sky-800; }
+  .tag-teal { @apply bg-teal-100 text-teal-800; }
+
+  .auth-tab {
+    @apply relative z-10 flex flex-1 items-center justify-center gap-3 rounded-2xl px-4 py-3 text-lg font-bold
+           text-forest-700 transition-colors duration-300 cursor-pointer;
+  }
+  .auth-tab[aria-selected="true"] {
+    @apply text-white;
+  }
+  /* Pastille de l'onglet actif : largeur d'un onglet, glisse vers la droite pour "Inscription" */
+  .auth-indicator {
+    @apply absolute inset-y-1 left-1 w-[calc(50%-0.5rem)] rounded-2xl bg-linear-to-r from-forest-600 to-forest-700 shadow-md
+           transition-transform duration-500 ease-[cubic-bezier(.65,0,.25,1.15)] motion-reduce:transition-none;
+  }
+  [data-tabs-active-value="register"] .auth-indicator {
+    transform: translateX(calc(100% + 0.5rem));
+  }
 }

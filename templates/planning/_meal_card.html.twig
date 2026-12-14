@@ -1,0 +1,36 @@
+{#
+    Carte d'un repas dans la grille du planning : entrée, plat et dessert (chacun facultatif).
+    Variables : meal (App\Model\PlannedMeal), courses (list<App\Model\Course>)
+#}
+{% set cover = meal.cover %}
+<button type="button"
+        class="group flex size-full flex-col overflow-hidden rounded-xl border-l-4 border-forest-600 bg-white p-2 text-left shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+        data-action="panels#open" data-panels-id-param="{{ meal.id }}"
+        aria-label="Voir le détail du repas : {{ meal.dishes|map(d => d.name)|join(', ') }}">
+    <span class="relative block">
+        {% if cover.image %}
+            <img src="{{ asset(cover.image) }}" alt="" class="h-16 w-full rounded-lg object-cover">
+        {% else %}
+            <span class="grid h-16 w-full place-items-center rounded-lg bg-sage-100 text-forest-600">{{ ux_icon('lucide:utensils', {class: 'size-7'}) }}</span>
+        {% endif %}
+        <span class="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-md bg-white/90 text-ink shadow-sm">
+            {{ ux_icon('lucide:ellipsis-vertical', {class: 'size-4'}) }}
+        </span>
+    </span>
+
+    <span class="mt-2 flex flex-col gap-1.5 px-0.5">
+        {% for course in courses %}
+            {% set dish = meal.dish(course) %}
+            {% if dish %}
+                <span class="flex flex-col items-start gap-0.5">
+                    <span class="rounded px-1.5 py-px text-[0.6rem] font-extrabold uppercase tracking-wide {{ course.badgeClass }}">{{ course.label }}</span>
+                    <span class="line-clamp-2 leading-tight {{ course.value == 'plat' ? 'text-sm font-bold text-forest-900' : 'text-xs text-ink' }}">{{ dish.name }}</span>
+                </span>
+            {% endif %}
+        {% endfor %}
+    </span>
+
+    <span class="mt-auto flex items-center gap-1.5 px-1 pt-2 text-xs text-ink">
+        {{ ux_icon('lucide:clock', {class: 'size-3.5'}) }} {{ meal.totalMinutes }} min
+    </span>
+</button>

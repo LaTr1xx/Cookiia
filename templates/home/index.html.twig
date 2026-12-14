@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cookiia – Cuisinez, partagez, savourez ensemble{% endblock %}
+
+{% block body %}
+<div class="relative min-h-dvh overflow-hidden bg-cream lg:h-dvh" data-controller="login-transition">
+
+    {# ---------- Décor ---------- #}
+    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+        {# Halo chaud en haut à gauche #}
+        <div class="absolute -left-40 -top-40 size-[36rem] rounded-full bg-white/70 blur-3xl"></div>
+        {# Grandes formes vertes derrière la carte #}
+        <div class="absolute -bottom-56 right-[18%] hidden size-[46rem] rounded-full bg-sage-100/80 lg:block"></div>
+        <div class="absolute -bottom-72 right-[34%] hidden size-[30rem] rounded-full bg-sage-200/60 lg:block"></div>
+        {# Feuilles #}
+        {% include '_partials/_leaves.html.twig' with {class: 'absolute -right-6 -top-10 w-56 sm:w-72 lg:w-80'} %}
+        {% include '_partials/_leaves.html.twig' with {class: 'absolute bottom-24 left-[44%] hidden w-56 -rotate-[150deg] opacity-80 lg:block'} %}
+    </div>
+
+    <div class="relative mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-6 sm:px-8 lg:h-full lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-12 lg:py-6">
+
+        {# ---------- Colonne gauche : présentation ---------- #}
+        <section class="flex flex-col lg:h-full lg:min-h-0">
+            <a href="{{ path('home') }}" class="flex shrink-0 items-center gap-3 text-forest-900">
+                {{ ux_icon('lucide:chef-hat', {class: 'size-11 stroke-[1.75]'}) }}
+                <span class="text-4xl font-extrabold tracking-tight">Cookiia</span>
+            </a>
+
+            <div class="mt-8 shrink-0 lg:my-auto lg:pl-12">
+                <h1 class="relative text-4xl font-semibold leading-tight text-forest-900 xl:text-5xl">
+                    Cuisinez, partagez,<br>
+                    <span class="font-extrabold">savourez <span class="text-forest-600">ensemble</span></span>
+                    <svg class="absolute -right-2 -top-4 hidden w-24 text-forest-600 xl:block" viewBox="0 0 100 70" fill="none" aria-hidden="true">
+                        <path d="M58 58C46 40 44 22 52 16c6-5 12 2 13 10 4-12 14-18 20-12 7 8-4 26-27 44Z" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M10 40h20M4 52h22M14 30h14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                    </svg>
+                </h1>
+
+                <p class="mt-4 max-w-lg text-base leading-relaxed text-ink xl:text-lg">
+                    <strong class="font-bold text-forest-900">Cookiia</strong> vous accompagne au quotidien
+                    pour découvrir des recettes, planifier vos repas et partager vos meilleures idées culinaires.
+                </p>
+
+                <ul class="mt-6 grid max-w-lg grid-cols-3 gap-4 text-center">
+                    {% for feature in [
+                        {icon: 'lucide:chef-hat', label: 'Des recettes personnalisées'},
+                        {icon: 'lucide:calendar-days', label: 'Un planning intelligent'},
+                        {icon: 'lucide:users', label: 'Une communauté bienveillante'},
+                    ] %}
+                        <li class="flex flex-col items-center gap-2">
+                            <span class="grid size-14 place-items-center rounded-full bg-sage-100 text-forest-700">
+                                {{ ux_icon(feature.icon, {class: 'size-6'}) }}
+                            </span>
+                            <span class="text-sm font-semibold leading-snug text-forest-900 sm:text-base">{{ feature.label }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+
+        {# ---------- Colonne droite : connexion SSO (Google uniquement) ---------- #}
+        <section class="flex items-start lg:items-center">
+            <div class="w-full rounded-[var(--radius-card)] bg-card/95 p-6 text-center shadow-[0_20px_60px_-25px_rgba(22,74,46,0.35)] ring-1 ring-black/5 backdrop-blur sm:p-10">
+                <span class="mx-auto grid size-20 place-items-center rounded-full bg-sage-100 text-forest-700">
+                    {{ ux_icon('lucide:chef-hat', {class: 'size-10 stroke-[1.75]'}) }}
+                </span>
+
+                <h2 class="mt-5 text-2xl font-extrabold text-forest-900 sm:text-3xl">Bienvenue sur Cookiia !</h2>
+                <p class="mt-2 text-base text-ink">Connectez-vous avec votre compte Google pour accéder à votre espace.</p>
+
+                {# POC : redirige directement vers le planning (animation login_transition), sans authentification réelle #}
+                <a href="{{ path('planning') }}" class="btn-outline mt-8 py-3.5 text-lg" data-action="login-transition#play">
+                    {{ ux_icon('logos:google-icon', {class: 'size-6'}) }} Continuer avec Google
+                </a>
+
+                <p class="mt-6 flex items-center justify-center gap-2 text-sm text-muted">
+                    {{ ux_icon('lucide:shield-check', {class: 'size-4 text-forest-600'}) }}
+                    Pas de mot de passe à retenir : la connexion est gérée par Google.
+                </p>
+                <p class="mt-1 text-sm text-muted">Première visite ? Votre compte est créé automatiquement.</p>
+            </div>
+        </section>
+    </div>
+
+    {# ---------- Transition de connexion (voir login_transition_controller.js) ---------- #}
+    <div class="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-linear-to-br from-forest-600 via-forest-700 to-forest-900 text-white"
+         data-login-transition-target="overlay" aria-hidden="true" hidden>
+        <div class="absolute inset-0 bg-cream opacity-0" data-login-transition-target="fade"></div>
+        <div class="relative flex flex-col items-center gap-2 opacity-0 will-change-transform" data-login-transition-target="logo">
+            {{ ux_icon('lucide:chef-hat', {class: 'size-28 stroke-[1.5]'}) }}
+            <span class="text-6xl font-extrabold tracking-tight">Cookiia</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
